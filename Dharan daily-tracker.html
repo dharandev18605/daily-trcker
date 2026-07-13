@@ -1,0 +1,1232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Daily Tracker</title>
+<style>
+  :root{
+    --bg: #0b0e1a;
+    --card: #161a2c;
+    --card-border: #232840;
+    --blue: #3b5bff;
+    --blue-light: #5b8dff;
+    --green: #22c55e;
+    --purple: #7c5cff;
+    --text: #f5f6fa;
+    --text-dim: #9098b0;
+    --text-faint: #5b6280;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: #05060c;
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    min-height: 100vh;
+    padding: 24px 12px;
+    gap: 20px;
+    flex-wrap: wrap;
+  }
+
+  .phone {
+    width: 380px;
+    max-width: 94vw;
+    height: 800px;
+    max-height: 92vh;
+    background: linear-gradient(180deg, #0d1020 0%, #05060c 100%);
+    border-radius: 32px;
+    padding: 22px 18px 18px;
+    box-shadow: 0 0 0 6px #14172a, 0 20px 60px rgba(0,0,0,.6);
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .phone-content {
+    flex: 1;
+    overflow-y: auto;
+    overflow-x: hidden;
+    padding-right: 4px;
+    margin-right: -4px;
+    scrollbar-width: thin;
+    scrollbar-color: #232840 transparent;
+  }
+  .phone-content::-webkit-scrollbar { width: 5px; }
+  .phone-content::-webkit-scrollbar-thumb { background: #232840; border-radius: 6px; }
+  .phone-content::-webkit-scrollbar-track { background: transparent; }
+
+  /* ---------- header ---------- */
+  .topbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 18px;
+    color: var(--text);
+  }
+  .icon-btn {
+    width: 40px; height: 40px;
+    display: flex; align-items: center; justify-content: center;
+    color: var(--text);
+    position: relative;
+  }
+  .icon-btn svg { width: 22px; height: 22px; stroke: var(--text); }
+  .dot {
+    position: absolute; top: 6px; right: 6px;
+    width: 9px; height: 9px; border-radius: 50%;
+    background: var(--blue-light);
+    border: 2px solid #05060c;
+  }
+
+  .greeting { font-size: 15px; color: var(--text-dim); margin-bottom: 2px; }
+  .greeting-name {
+    font-size: 30px; font-weight: 800; color: var(--blue-light);
+    display: flex; align-items: center; gap: 8px; margin-bottom: 6px;
+  }
+  .date-line { font-size: 13px; color: var(--text-faint); margin-bottom: 20px; }
+
+  .page-title {
+    font-size: 26px; font-weight: 800; color: var(--text); margin-bottom: 18px;
+  }
+
+  /* ---------- cards ---------- */
+  .card {
+    background: var(--card);
+    border: 1px solid var(--card-border);
+    border-radius: 20px;
+    padding: 18px;
+    margin-bottom: 14px;
+  }
+
+  .card-head {
+    display: flex; justify-content: space-between; align-items: center;
+    margin-bottom: 16px;
+  }
+  .card-head h2 { font-size: 18px; color: var(--text); font-weight: 700; }
+  .cal-btn {
+    width: 38px; height: 38px; border-radius: 12px;
+    background: linear-gradient(135deg, var(--purple), #5b3cff);
+    display: flex; align-items: center; justify-content: center;
+    color: white;
+  }
+  .cal-btn svg { width: 18px; height: 18px; }
+
+  /* progress ring */
+  .ring-wrap { display: flex; flex-direction: column; align-items: center; margin: 6px 0 18px; }
+  .ring-label { margin-top: 8px; font-size: 13px; color: var(--text-dim); }
+  .ring-pct { font-size: 34px; font-weight: 800; color: var(--text); }
+
+  /* schedule rows */
+  .schedule-row {
+    display: flex; align-items: center; gap: 12px;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--card-border);
+  }
+  .schedule-row:last-child { border-bottom: none; }
+  .time-col {
+    width: 52px; font-size: 12px; font-weight: 700; color: var(--blue-light);
+    line-height: 1.3;
+    flex-shrink: 0;
+  }
+  .row-body {
+    flex: 1; display: flex; align-items: center; gap: 10px;
+    background: #12162a;
+    border-radius: 14px;
+    padding: 10px 12px;
+  }
+  .row-icon {
+    width: 34px; height: 34px; border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0; font-size: 16px;
+  }
+  .row-text { flex: 1; font-size: 14.5px; color: var(--text); font-weight: 500; }
+
+  .row-actions { display: flex; align-items: center; gap: 2px; flex-shrink: 0; }
+  .icon-action {
+    width: 26px; height: 26px; border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    background: transparent; border: none; cursor: pointer;
+    font-size: 12.5px; color: var(--text-faint);
+    transition: background .15s, color .15s;
+  }
+  .icon-action:hover { background: #1e2338; color: var(--text); }
+  .icon-action.delete-btn:hover { color: #f87171; }
+
+  .check {
+    width: 26px; height: 26px; border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer; flex-shrink: 0;
+    border: 2px solid #3a4060;
+    transition: all .2s ease;
+  }
+  .check.done {
+    background: var(--green);
+    border-color: var(--green);
+  }
+  .check svg { width: 14px; height: 14px; stroke: white; opacity: 0; transition: opacity .15s; }
+  .check.done svg { opacity: 1; }
+
+  /* icon color variants */
+  .ic-blue   { background: #1e3a8a44; color: #5b8dff; }
+  .ic-purple { background: #4c1d9544; color: #a78bfa; }
+  .ic-green  { background: #14532d44; color: #4ade80; }
+  .ic-orange { background: #7c2d1244; color: #fb923c; }
+  .ic-pink   { background: #7c1d4a44; color: #f472b6; }
+  .ic-teal   { background: #0f5f5644; color: #2dd4bf; }
+  .ic-yellow { background: #78350f44; color: #fbbf24; }
+  .ic-red    { background: #7f1d1d44; color: #f87171; }
+
+  /* targets ring card */
+  .target-summary {
+    display: flex; align-items: center; gap: 18px;
+  }
+  .target-ring { flex-shrink: 0; }
+  .target-numbers { font-size: 26px; font-weight: 800; color: var(--text); }
+  .target-sub { font-size: 13px; color: var(--text-dim); margin: 2px 0 10px; }
+  .bar-track {
+    width: 100%; height: 8px; border-radius: 6px; background: #232840;
+    overflow: hidden; display: flex; align-items: center; gap: 8px;
+  }
+  .bar-fill { height: 100%; border-radius: 6px; background: linear-gradient(90deg, var(--green), #4ade80); }
+  .bar-row { display: flex; align-items: center; gap: 10px; }
+  .bar-pct { font-size: 13px; font-weight: 700; color: var(--green); white-space: nowrap; }
+
+  .target-item {
+    display: flex; align-items: center; gap: 12px;
+    background: var(--card);
+    border: 1px solid var(--card-border);
+    border-radius: 16px;
+    padding: 12px 14px;
+    margin-bottom: 10px;
+  }
+  .target-item .row-icon { width: 40px; height: 40px; border-radius: 50%; font-size: 18px; }
+  .target-item .row-text { font-size: 15px; }
+
+  .quote-card {
+    display: flex; align-items: center; gap: 12px;
+    background: linear-gradient(135deg, #1a1f3a, #171a2e);
+    border: 1px solid var(--card-border);
+    border-radius: 16px;
+    padding: 14px;
+    margin: 6px 0 16px;
+  }
+  .quote-icon {
+    width: 38px; height: 38px; border-radius: 10px;
+    background: #2a2f4a; display: flex; align-items: center; justify-content: center;
+    font-size: 18px; flex-shrink: 0;
+  }
+  .quote-text { font-size: 14px; color: var(--text); font-weight: 600; line-height: 1.35; }
+
+  .add-btn {
+    width: 100%; padding: 15px;
+    background: linear-gradient(90deg, var(--blue), #6a4bff);
+    border: none; border-radius: 16px;
+    color: white; font-size: 15px; font-weight: 700;
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+    cursor: pointer;
+    margin-bottom: 18px;
+    box-shadow: 0 8px 20px rgba(59,91,255,.35);
+  }
+  .add-btn:active { transform: scale(0.98); }
+
+  /* bottom nav */
+  .bottom-nav {
+    display: flex; justify-content: space-around;
+    padding-top: 10px; border-top: 1px solid var(--card-border);
+    flex-shrink: 0;
+  }
+  .nav-item {
+    display: flex; flex-direction: column; align-items: center; gap: 4px;
+    color: var(--text-faint); font-size: 11.5px; font-weight: 600;
+    cursor: pointer; background: none; border: none;
+  }
+  .nav-item svg { width: 22px; height: 22px; stroke: var(--text-faint); }
+  .nav-item.active { color: var(--blue-light); }
+  .nav-item.active svg { stroke: var(--blue-light); }
+
+  /* ---------- progress page ---------- */
+  .stat-grid {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 12px;
+    margin-bottom: 14px;
+  }
+  .stat-card {
+    background: var(--card);
+    border: 1px solid var(--card-border);
+    border-radius: 18px;
+    padding: 16px;
+  }
+  .stat-icon {
+    width: 36px; height: 36px; border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 17px; margin-bottom: 10px;
+  }
+  .stat-value { font-size: 22px; font-weight: 800; color: var(--text); }
+  .stat-label { font-size: 12px; color: var(--text-dim); margin-top: 2px; }
+
+  .chart-card { padding: 18px 16px; }
+  .chart-tabs {
+    display: flex; gap: 8px; margin-bottom: 18px;
+  }
+  .chart-tab {
+    flex: 1; text-align: center; padding: 8px 0;
+    border-radius: 10px; font-size: 12.5px; font-weight: 600;
+    color: var(--text-dim); background: #12162a; cursor: pointer;
+    border: 1px solid transparent;
+  }
+  .chart-tab.active {
+    background: linear-gradient(90deg, var(--blue), #6a4bff);
+    color: white;
+  }
+  .bar-chart {
+    display: flex; align-items: flex-end; justify-content: space-between;
+    height: 140px; gap: 8px; padding-top: 10px;
+  }
+  .bar-col {
+    flex: 1; display: flex; flex-direction: column; align-items: center;
+    justify-content: flex-end; height: 100%; gap: 8px;
+  }
+  .bar-shaft {
+    width: 100%; max-width: 26px; border-radius: 8px 8px 4px 4px;
+    background: #1e2338;
+    display: flex; align-items: flex-end; overflow: hidden;
+    position: relative;
+    flex: 1;
+  }
+  .bar-fill-v {
+    width: 100%; border-radius: 8px 8px 4px 4px;
+    background: linear-gradient(180deg, #5b8dff, #3b5bff);
+    transition: height .5s ease;
+  }
+  .bar-fill-v.today {
+    background: linear-gradient(180deg, #4ade80, #22c55e);
+  }
+  .bar-day { font-size: 11px; color: var(--text-faint); font-weight: 600; }
+  .bar-val { font-size: 10.5px; color: var(--text-dim); }
+
+  .streak-card {
+    display: flex; align-items: center; gap: 14px;
+    background: linear-gradient(135deg, #241a3a, #1a1730);
+    border: 1px solid var(--card-border);
+    border-radius: 18px;
+    padding: 16px;
+    margin-bottom: 14px;
+  }
+  .streak-flame {
+    width: 52px; height: 52px; border-radius: 16px;
+    background: linear-gradient(135deg, #fb923c, #ea580c);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 26px; flex-shrink: 0;
+  }
+  .streak-num { font-size: 22px; font-weight: 800; color: var(--text); }
+  .streak-sub { font-size: 12.5px; color: var(--text-dim); }
+
+  .category-row {
+    display: flex; align-items: center; gap: 12px;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--card-border);
+  }
+  .category-row:last-child { border-bottom: none; }
+  .category-icon {
+    width: 34px; height: 34px; border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 15px; flex-shrink: 0;
+  }
+  .category-info { flex: 1; }
+  .category-name { font-size: 13.5px; color: var(--text); font-weight: 600; margin-bottom: 6px; }
+  .category-track {
+    height: 6px; border-radius: 6px; background: #1e2338; overflow: hidden;
+  }
+  .category-fill { height: 100%; border-radius: 6px; }
+  .category-pct { font-size: 12.5px; font-weight: 700; color: var(--text-dim); width: 34px; text-align: right; }
+
+  /* ---------- google calendar modal ---------- */
+  .modal-overlay {
+    display: none;
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,.65);
+    z-index: 100;
+    align-items: center; justify-content: center;
+    padding: 20px;
+  }
+  .modal-overlay.open { display: flex; }
+
+  .modal-box {
+    width: 360px; max-width: 100%;
+    max-height: 88vh; overflow-y: auto;
+    background: linear-gradient(180deg, #12162a 0%, #0d1020 100%);
+    border: 1px solid var(--card-border);
+    border-radius: 22px;
+    padding: 20px;
+  }
+  .modal-head {
+    display: flex; justify-content: space-between; align-items: center;
+    margin-bottom: 16px;
+  }
+  .modal-title {
+    display: flex; align-items: center; gap: 8px;
+    font-size: 16px; font-weight: 700; color: var(--text);
+  }
+  .modal-close {
+    background: none; border: none; color: var(--text-dim);
+    font-size: 22px; line-height: 1; cursor: pointer;
+    width: 30px; height: 30px; border-radius: 8px;
+  }
+  .modal-close:hover { background: #1e2338; color: var(--text); }
+
+  .mini-cal-nav {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 10px;
+  }
+  .mini-cal-month { font-size: 14.5px; font-weight: 700; color: var(--text); }
+  .mini-cal-arrow {
+    width: 30px; height: 30px; border-radius: 8px;
+    background: #1a1f38; border: none; color: var(--text-dim);
+    font-size: 18px; cursor: pointer;
+  }
+  .mini-cal-arrow:hover { background: #232840; color: var(--text); }
+
+  .mini-cal-grid {
+    display: grid; grid-template-columns: repeat(7, 1fr);
+    gap: 4px; margin-bottom: 4px;
+  }
+  .mini-cal-weekday {
+    text-align: center; font-size: 11px; color: var(--text-faint);
+    font-weight: 700; padding-bottom: 6px;
+  }
+  .mini-cal-day {
+    aspect-ratio: 1; display: flex; align-items: center; justify-content: center;
+    font-size: 12.5px; color: var(--text-dim); border-radius: 8px; cursor: default;
+  }
+  .mini-cal-day.other-month { color: #2a2f4a; }
+  .mini-cal-day.today {
+    background: linear-gradient(135deg, var(--blue), #6a4bff);
+    color: white; font-weight: 700;
+  }
+
+  .modal-section-label {
+    font-size: 12.5px; color: var(--text-dim); font-weight: 700;
+    margin: 16px 0 8px; text-transform: uppercase; letter-spacing: .04em;
+  }
+
+  .gcal-task-row {
+    display: flex; align-items: center; gap: 10px;
+    background: #12162a; border: 1px solid var(--card-border);
+    border-radius: 12px; padding: 10px 12px; margin-bottom: 8px;
+  }
+  .gcal-task-row .row-icon { width: 30px; height: 30px; font-size: 14px; border-radius: 9px; }
+  .gcal-task-time { font-size: 11.5px; color: var(--text-faint); }
+  .gcal-task-name { font-size: 13.5px; color: var(--text); font-weight: 500; flex: 1; }
+  .gcal-add-link {
+    display: flex; align-items: center; justify-content: center;
+    width: 30px; height: 30px; border-radius: 9px;
+    background: #1e2338; color: var(--blue-light);
+    text-decoration: none; font-size: 16px; flex-shrink: 0;
+  }
+  .gcal-add-link:hover { background: #232840; }
+
+  .autosave-hint {
+    font-size: 11.5px; color: var(--text-faint); line-height: 1.4;
+    margin-top: 8px;
+  }
+  .autosave-status {
+    font-size: 12.5px; font-weight: 600; margin-top: 8px;
+    min-height: 16px;
+    display: flex; align-items: center; gap: 6px;
+  }
+  .autosave-status.success { color: var(--green); }
+
+  .hidden { display: none; }
+
+  @media (prefers-reduced-motion: reduce) {
+    * { transition: none !important; }
+  }
+</style>
+</head>
+<body>
+
+<div class="phone">
+
+  <!-- ================= SCREEN: SCHEDULE ================= -->
+  <div class="phone-content screen" id="screen-schedule">
+    <div class="topbar">
+      <div class="icon-btn"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg></div>
+      <div class="icon-btn"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg><span class="dot"></span></div>
+    </div>
+
+    <div class="greeting">Good Morning,</div>
+    <div class="greeting-name">DHARAN <span>😊</span></div>
+    <div class="date-line" id="dateLine">Monday, 13 May 2024</div>
+
+    <div class="card">
+      <div class="card-head">
+        <h2>Daily Schedule</h2>
+        <div class="cal-btn" id="openCalendarBtn" title="Open Google Calendar"><svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="3"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg></div>
+      </div>
+
+      <div class="ring-wrap">
+        <svg id="scheduleRing" width="180" height="180" viewBox="0 0 180 180">
+          <circle cx="90" cy="90" r="78" fill="none" stroke="#1e2338" stroke-width="14"/>
+          <circle id="scheduleRingFg" cx="90" cy="90" r="78" fill="none" stroke="url(#blueGrad)" stroke-width="14" stroke-linecap="round" transform="rotate(-90 90 90)"/>
+          <defs>
+            <linearGradient id="blueGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#5b8dff"/>
+              <stop offset="100%" stop-color="#3b5bff"/>
+            </linearGradient>
+          </defs>
+          <text x="90" y="88" text-anchor="middle" fill="#f5f6fa" font-size="34" font-weight="800" font-family="Segoe UI, sans-serif" id="schedulePctText">72%</text>
+          <text x="90" y="112" text-anchor="middle" fill="#9098b0" font-size="13" font-family="Segoe UI, sans-serif">Schedule Done</text>
+        </svg>
+      </div>
+
+      <div id="scheduleList"></div>
+    </div>
+
+    <button class="add-btn" onclick="addSchedule()">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="3" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+      Add New Schedule
+    </button>
+  </div>
+
+  <!-- ================= SCREEN: TARGETS ================= -->
+  <div class="phone-content screen hidden" id="screen-targets">
+    <div class="topbar">
+      <div class="icon-btn"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg></div>
+      <div class="icon-btn"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg><span class="dot"></span></div>
+    </div>
+
+    <div class="page-title">Daily Targets</div>
+
+    <div class="card">
+      <div class="target-summary">
+        <svg class="target-ring" width="100" height="100" viewBox="0 0 100 100">
+          <circle cx="50" cy="50" r="42" fill="none" stroke="#1e2338" stroke-width="9"/>
+          <circle cx="50" cy="50" r="42" fill="none" stroke="url(#blueGrad2)" stroke-width="9" stroke-linecap="round" transform="rotate(-90 50 50)" stroke-dasharray="264" id="targetRingFg"/>
+          <defs>
+            <linearGradient id="blueGrad2" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#5b8dff"/>
+              <stop offset="100%" stop-color="#3b5bff"/>
+            </linearGradient>
+          </defs>
+          <circle cx="50" cy="50" r="3" fill="#5b8dff"/>
+          <line x1="50" y1="50" x2="72" y2="34" stroke="#5b8dff" stroke-width="2.5" stroke-linecap="round"/>
+        </svg>
+        <div style="flex:1">
+          <div class="target-numbers" id="targetFraction">8 / 11</div>
+          <div class="target-sub">Targets Completed</div>
+          <div class="bar-row">
+            <div class="bar-track"><div class="bar-fill" id="targetBarFill" style="width:72%"></div></div>
+            <div class="bar-pct" id="targetPctText">72%</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="targetList"></div>
+
+    <div class="quote-card">
+      <div class="quote-icon">⭐</div>
+      <div class="quote-text">Stay consistent and make it happen! 🔥</div>
+    </div>
+
+    <button class="add-btn" onclick="addTarget()">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="3" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+      Add New Target
+    </button>
+  </div>
+
+  <!-- ================= SCREEN: PROGRESS ================= -->
+  <div class="phone-content screen hidden" id="screen-progress">
+    <div class="topbar">
+      <div class="icon-btn"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg></div>
+      <div class="icon-btn"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg><span class="dot"></span></div>
+    </div>
+
+    <div class="page-title">Progress</div>
+
+    <div class="stat-grid">
+      <div class="stat-card">
+        <div class="stat-icon ic-blue">✅</div>
+        <div class="stat-value" id="statCompleted">38</div>
+        <div class="stat-label">Tasks Completed</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon ic-purple">📊</div>
+        <div class="stat-value" id="statAvg">74%</div>
+        <div class="stat-label">Avg Completion</div>
+      </div>
+    </div>
+
+    <div class="streak-card">
+      <div class="streak-flame">🔥</div>
+      <div>
+        <div class="streak-num" id="streakNum">6 Days</div>
+        <div class="streak-sub">Current streak — keep it going!</div>
+      </div>
+    </div>
+
+    <div class="card chart-card">
+      <div class="card-head" style="margin-bottom:10px;">
+        <h2>Weekly Overview</h2>
+      </div>
+      <div class="chart-tabs">
+        <div class="chart-tab active" data-range="week">This Week</div>
+        <div class="chart-tab" data-range="month">This Month</div>
+      </div>
+      <div class="bar-chart" id="barChart"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <h2>By Category</h2>
+      </div>
+      <div id="categoryList"></div>
+    </div>
+  </div>
+
+  <!-- ================= SHARED BOTTOM NAV ================= -->
+  <div class="bottom-nav">
+    <button class="nav-item active" data-screen="schedule">
+      <svg fill="none" stroke-width="2" viewBox="0 0 24 24"><path d="M3 12l9-9 9 9"/><path d="M5 10v10h14V10"/></svg>Schedule
+    </button>
+    <button class="nav-item" data-screen="targets">
+      <svg fill="none" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r="0.8" fill="currentColor"/></svg>Targets
+    </button>
+    <button class="nav-item" data-screen="progress">
+      <svg fill="none" stroke-width="2" viewBox="0 0 24 24"><line x1="6" y1="20" x2="6" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="18" y1="20" x2="18" y2="14"/></svg>Progress
+    </button>
+  </div>
+</div>
+
+<!-- ================= GOOGLE CALENDAR MODAL ================= -->
+<div class="modal-overlay" id="calendarModal">
+  <div class="modal-box">
+    <div class="modal-head">
+      <div class="modal-title">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#5b8dff" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="3"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+        Google Calendar
+      </div>
+      <button class="modal-close" id="closeCalendarBtn">&times;</button>
+    </div>
+
+    <div class="mini-cal-nav">
+      <button class="mini-cal-arrow" id="prevMonthBtn">&#8249;</button>
+      <div class="mini-cal-month" id="miniCalMonthLabel">May 2024</div>
+      <button class="mini-cal-arrow" id="nextMonthBtn">&#8250;</button>
+    </div>
+
+    <div class="mini-cal-grid" id="miniCalWeekdays"></div>
+    <div class="mini-cal-grid" id="miniCalDays"></div>
+
+    <div class="modal-section-label">Add today's tasks to Google Calendar</div>
+    <div id="gcalTaskList"></div>
+
+    <button class="add-btn autosave-btn" id="autoSaveAllBtn" style="margin-top:6px; background: linear-gradient(90deg, var(--green), #16a34a); box-shadow: 0 8px 20px rgba(34,197,94,.3);">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+      Save All to Google Calendar
+    </button>
+    <div class="autosave-hint" id="autoSaveHint">Downloads a calendar file with all your schedule tasks — import it in Google Calendar (⚙ Settings → Import &amp; export) to add everything at once.</div>
+    <div class="autosave-status" id="autoSaveStatus"></div>
+
+    <button class="add-btn" id="openFullCalendarBtn" style="margin-top:10px;">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="3"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+      Open Google Calendar
+    </button>
+  </div>
+</div>
+
+<script>
+  // ---------- persistence (localStorage) ----------
+  // Note: localStorage works when this file is opened directly in a browser.
+  // If viewed inside an embedded preview that blocks storage, data will
+  // simply reset to the defaults below for that session.
+  const STORAGE_KEYS = {
+    schedule: 'dailyTracker_schedule',
+    targets: 'dailyTracker_targets',
+  };
+
+  function saveToStorage() {
+    try {
+      localStorage.setItem(STORAGE_KEYS.schedule, JSON.stringify(schedule));
+      localStorage.setItem(STORAGE_KEYS.targets, JSON.stringify(targets));
+    } catch (e) {
+      console.warn('Could not save data — storage unavailable in this environment.', e);
+    }
+  }
+
+  function loadFromStorage() {
+    try {
+      const savedSchedule = localStorage.getItem(STORAGE_KEYS.schedule);
+      const savedTargets = localStorage.getItem(STORAGE_KEYS.targets);
+      if (savedSchedule) schedule = JSON.parse(savedSchedule);
+      if (savedTargets) targets = JSON.parse(savedTargets);
+    } catch (e) {
+      console.warn('Could not load saved data — starting with defaults.', e);
+    }
+  }
+
+  // ---------- data ----------
+  let schedule = [
+    { time: "08:00 AM", icon: "☀️", cls: "ic-yellow", text: "Wake Up", done: true },
+    { time: "09:00 AM", icon: "💻", cls: "ic-blue",   text: "Blender Practice", done: true },
+    { time: "11:00 AM", icon: "📖", cls: "ic-purple", text: "Learn Something New", done: true },
+    { time: "01:00 PM", icon: "🍴", cls: "ic-green",  text: "Lunch & Rest", done: true },
+    { time: "02:30 PM", icon: "📈", cls: "ic-purple", text: "Stock Market Learning", done: false },
+    { time: "05:00 PM", icon: "🏋️", cls: "ic-purple", text: "Workout", done: false },
+    { time: "06:30 PM", icon: "💬", cls: "ic-purple", text: "English Practice", done: true },
+    { time: "08:00 PM", icon: "💡", cls: "ic-purple", text: "Business Research", done: false },
+  ];
+
+  let targets = [
+    { icon: "🏋️", cls: "ic-green",  text: "Workout", done: true },
+    { icon: "📖", cls: "ic-blue",   text: "Blender Practice", done: true },
+    { icon: "💬", cls: "ic-purple", text: "English Practice", done: true },
+    { icon: "📈", cls: "ic-orange", text: "Stock Market Learning", done: true },
+    { icon: "💡", cls: "ic-pink",   text: "Business Research", done: false },
+    { icon: "✏️", cls: "ic-teal",   text: "Read Book", done: true },
+    { icon: "💻", cls: "ic-yellow", text: "Work on Portfolio", done: false },
+    { icon: "👥", cls: "ic-red",    text: "Learn New Skill", done: false },
+  ];
+
+  // ---------- render schedule ----------
+  function renderSchedule() {
+    const list = document.getElementById('scheduleList');
+    list.innerHTML = '';
+    schedule.forEach((item, i) => {
+      const row = document.createElement('div');
+      row.className = 'schedule-row';
+      row.innerHTML = `
+        <div class="time-col">${item.time}</div>
+        <div class="row-body">
+          <div class="row-icon ${item.cls}">${item.icon}</div>
+          <div class="row-text">${item.text}</div>
+          <div class="row-actions">
+            <button class="icon-action edit-btn" data-index="${i}" title="Edit">✏️</button>
+            <button class="icon-action delete-btn" data-index="${i}" title="Delete">🗑️</button>
+          </div>
+          <div class="check ${item.done ? 'done' : ''}" data-index="${i}">
+            <svg viewBox="0 0 24 24" fill="none" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+          </div>
+        </div>`;
+      list.appendChild(row);
+    });
+    list.querySelectorAll('.check').forEach(el => {
+      el.addEventListener('click', () => {
+        const i = +el.dataset.index;
+        schedule[i].done = !schedule[i].done;
+        renderSchedule();
+        updateScheduleRing();
+        updateProgressPage();
+        saveToStorage();
+      });
+    });
+    list.querySelectorAll('.edit-btn').forEach(el => {
+      el.addEventListener('click', () => editScheduleItem(+el.dataset.index));
+    });
+    list.querySelectorAll('.delete-btn').forEach(el => {
+      el.addEventListener('click', () => deleteScheduleItem(+el.dataset.index));
+    });
+  }
+
+  function editScheduleItem(i) {
+    const item = schedule[i];
+    const newText = prompt("Edit task name:", item.text);
+    if (newText === null) return; // cancelled
+    const newTime = prompt("Edit time (e.g. 09:30 AM):", item.time);
+    if (newTime === null) return;
+    item.text = newText.trim() || item.text;
+    item.time = newTime.trim() || item.time;
+    renderSchedule();
+    updateScheduleRing();
+    updateProgressPage();
+    saveToStorage();
+    renderGcalTaskList();
+  }
+
+  function deleteScheduleItem(i) {
+    if (!confirm(`Delete "${schedule[i].text}" from your schedule?`)) return;
+    schedule.splice(i, 1);
+    renderSchedule();
+    updateScheduleRing();
+    updateProgressPage();
+    saveToStorage();
+    renderGcalTaskList();
+  }
+
+  function updateScheduleRing() {
+    const total = schedule.length;
+    const done = schedule.filter(s => s.done).length;
+    const pct = total ? Math.round((done / total) * 100) : 0;
+    const circle = document.getElementById('scheduleRingFg');
+    const r = 78, circumference = 2 * Math.PI * r;
+    circle.setAttribute('stroke-dasharray', circumference);
+    circle.setAttribute('stroke-dashoffset', circumference - (pct / 100) * circumference);
+    document.getElementById('schedulePctText').textContent = pct + '%';
+  }
+
+  // ---------- render targets ----------
+  function renderTargets() {
+    const list = document.getElementById('targetList');
+    list.innerHTML = '';
+    targets.forEach((item, i) => {
+      const row = document.createElement('div');
+      row.className = 'target-item';
+      row.innerHTML = `
+        <div class="row-icon ${item.cls}">${item.icon}</div>
+        <div class="row-text" style="flex:1">${item.text}</div>
+        <div class="row-actions">
+          <button class="icon-action edit-btn" data-index="${i}" title="Edit">✏️</button>
+          <button class="icon-action delete-btn" data-index="${i}" title="Delete">🗑️</button>
+        </div>
+        <div class="check ${item.done ? 'done' : ''}" data-index="${i}">
+          <svg viewBox="0 0 24 24" fill="none" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+        </div>`;
+      list.appendChild(row);
+    });
+    list.querySelectorAll('.check').forEach(el => {
+      el.addEventListener('click', () => {
+        const i = +el.dataset.index;
+        targets[i].done = !targets[i].done;
+        renderTargets();
+        updateTargetRing();
+        updateProgressPage();
+        saveToStorage();
+      });
+    });
+    list.querySelectorAll('.edit-btn').forEach(el => {
+      el.addEventListener('click', () => editTargetItem(+el.dataset.index));
+    });
+    list.querySelectorAll('.delete-btn').forEach(el => {
+      el.addEventListener('click', () => deleteTargetItem(+el.dataset.index));
+    });
+  }
+
+  function editTargetItem(i) {
+    const item = targets[i];
+    const newText = prompt("Edit target name:", item.text);
+    if (newText === null) return; // cancelled
+    item.text = newText.trim() || item.text;
+    renderTargets();
+    updateTargetRing();
+    updateProgressPage();
+    saveToStorage();
+  }
+
+  function deleteTargetItem(i) {
+    if (!confirm(`Delete "${targets[i].text}" from your targets?`)) return;
+    targets.splice(i, 1);
+    renderTargets();
+    updateTargetRing();
+    updateProgressPage();
+    saveToStorage();
+  }
+
+  function updateTargetRing() {
+    const total = targets.length;
+    const done = targets.filter(t => t.done).length;
+    const pct = Math.round((done / total) * 100);
+    document.getElementById('targetFraction').textContent = `${done} / ${total}`;
+    document.getElementById('targetPctText').textContent = pct + '%';
+    document.getElementById('targetBarFill').style.width = pct + '%';
+
+    const circle = document.getElementById('targetRingFg');
+    const r = 42, circumference = 2 * Math.PI * r;
+    circle.setAttribute('stroke-dasharray', circumference);
+    circle.setAttribute('stroke-dashoffset', circumference - (pct / 100) * circumference);
+  }
+
+  // ---------- add buttons (simple prompt-based demo) ----------
+  function addSchedule() {
+    const text = prompt("New schedule item name:");
+    if (!text) return;
+    const time = prompt("Time (e.g. 09:30 PM):", "09:00 PM") || "09:00 PM";
+    schedule.push({ time, icon: "⭐", cls: "ic-purple", text, done: false });
+    renderSchedule();
+    updateScheduleRing();
+    updateProgressPage();
+    saveToStorage();
+    renderGcalTaskList();
+  }
+
+  function addTarget() {
+    const text = prompt("New target name:");
+    if (!text) return;
+    targets.push({ icon: "⭐", cls: "ic-purple", text, done: false });
+    renderTargets();
+    updateTargetRing();
+    updateProgressPage();
+    saveToStorage();
+  }
+
+  // ---------- progress page: derived from schedule + targets ----------
+  // Color lookup matching the .ic-* classes used across the app
+  const colorMap = {
+    'ic-blue':   '#5b8dff',
+    'ic-purple': '#a78bfa',
+    'ic-green':  '#4ade80',
+    'ic-orange': '#fb923c',
+    'ic-pink':   '#f472b6',
+    'ic-teal':   '#2dd4bf',
+    'ic-yellow': '#fbbf24',
+    'ic-red':    '#f87171',
+  };
+
+  // Keep a short rolling history so the weekly chart has more than just "today".
+  // Earlier days are seeded once; today's bar always reflects live data.
+  const dayLabels = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+  const todayIndex = new Date().getDay() === 0 ? 6 : new Date().getDay() - 1; // Mon=0..Sun=6
+  const seededHistory = [60, 80, 45, 90, 70, 55, 0]; // last slot gets replaced by live data
+
+  const monthHistory = [65, 78, 58, 0]; // last week of the month gets replaced by live data
+
+  function getScheduleStats() {
+    const total = schedule.length;
+    const done = schedule.filter(s => s.done).length;
+    return { done, total, pct: total ? Math.round((done / total) * 100) : 0 };
+  }
+
+  function getTargetStats() {
+    const total = targets.length;
+    const done = targets.filter(t => t.done).length;
+    return { done, total, pct: total ? Math.round((done / total) * 100) : 0 };
+  }
+
+  function getCombinedStats() {
+    const s = getScheduleStats();
+    const t = getTargetStats();
+    const done = s.done + t.done;
+    const total = s.total + t.total;
+    return { done, total, pct: total ? Math.round((done / total) * 100) : 0 };
+  }
+
+  // Build category breakdown by merging schedule + target items that share the same task name.
+  function buildCategories() {
+    const map = {};
+    const add = (item) => {
+      const key = item.text;
+      if (!map[key]) map[key] = { icon: item.icon, cls: item.cls, done: 0, total: 0 };
+      map[key].total += 1;
+      if (item.done) map[key].done += 1;
+    };
+    schedule.forEach(add);
+    targets.forEach(add);
+
+    return Object.entries(map).map(([name, v]) => ({
+      name,
+      icon: v.icon,
+      cls: v.cls,
+      pct: Math.round((v.done / v.total) * 100),
+      color: colorMap[v.cls] || '#5b8dff',
+    })).sort((a, b) => b.pct - a.pct);
+  }
+
+  function buildWeekData() {
+    const stats = getCombinedStats();
+    return dayLabels.map((day, i) => ({
+      day,
+      pct: i === todayIndex ? stats.pct : seededHistory[i],
+      today: i === todayIndex,
+    }));
+  }
+
+  function buildMonthData() {
+    const stats = getCombinedStats();
+    const labels = ["W1", "W2", "W3", "W4"];
+    return labels.map((day, i) => ({
+      day,
+      pct: i === labels.length - 1 ? stats.pct : monthHistory[i],
+      today: i === labels.length - 1,
+    }));
+  }
+
+  function renderBarChart(data) {
+    const chart = document.getElementById('barChart');
+    chart.innerHTML = '';
+    data.forEach(d => {
+      const col = document.createElement('div');
+      col.className = 'bar-col';
+      col.innerHTML = `
+        <div class="bar-val">${d.pct}%</div>
+        <div class="bar-shaft">
+          <div class="bar-fill-v ${d.today ? 'today' : ''}" style="height:${d.pct}%"></div>
+        </div>
+        <div class="bar-day">${d.day}</div>`;
+      chart.appendChild(col);
+    });
+  }
+
+  function renderCategories() {
+    const list = document.getElementById('categoryList');
+    list.innerHTML = '';
+    buildCategories().forEach(c => {
+      const row = document.createElement('div');
+      row.className = 'category-row';
+      row.innerHTML = `
+        <div class="category-icon ${c.cls}">${c.icon}</div>
+        <div class="category-info">
+          <div class="category-name">${c.name}</div>
+          <div class="category-track"><div class="category-fill" style="width:${c.pct}%;background:${c.color}"></div></div>
+        </div>
+        <div class="category-pct">${c.pct}%</div>`;
+      list.appendChild(row);
+    });
+  }
+
+  // Tracks which chart tab is active so live updates re-render the right one
+  let activeRange = 'week';
+
+  document.querySelectorAll('.chart-tab').forEach(tab => {
+    tab.addEventListener('click', () => {
+      document.querySelectorAll('.chart-tab').forEach(t => t.classList.remove('active'));
+      tab.classList.add('active');
+      activeRange = tab.dataset.range;
+      renderBarChart(activeRange === 'week' ? buildWeekData() : buildMonthData());
+    });
+  });
+
+  // Master refresh: called any time schedule or targets data changes
+  function updateProgressPage() {
+    const combined = getCombinedStats();
+    document.getElementById('statCompleted').textContent = combined.done;
+    document.getElementById('statAvg').textContent = combined.pct + '%';
+    renderBarChart(activeRange === 'week' ? buildWeekData() : buildMonthData());
+    renderCategories();
+
+    // Streak label reflects today's combined completion: a "good" day (>=70%) keeps the streak alive
+    const streakBaseDays = 6; // demo base streak; a real app would derive this from stored history
+    const streakEl = document.getElementById('streakNum');
+    const streakSub = document.querySelector('.streak-sub');
+    if (combined.pct >= 70) {
+      streakEl.textContent = (streakBaseDays + 1) + " Days";
+      streakSub.textContent = "Current streak — today keeps it going!";
+    } else {
+      streakEl.textContent = streakBaseDays + " Days";
+      streakSub.textContent = "Current streak — finish more tasks to extend it!";
+    }
+  }
+
+  // ---------- Google Calendar modal ----------
+  const calendarModal = document.getElementById('calendarModal');
+  let calViewDate = new Date(); // month currently shown in the mini calendar
+
+  function openCalendarModal() {
+    calViewDate = new Date();
+    renderMiniCalendar();
+    renderGcalTaskList();
+    calendarModal.classList.add('open');
+  }
+
+  function closeCalendarModal() {
+    calendarModal.classList.remove('open');
+  }
+
+  document.getElementById('openCalendarBtn').addEventListener('click', openCalendarModal);
+  document.getElementById('closeCalendarBtn').addEventListener('click', closeCalendarModal);
+  calendarModal.addEventListener('click', (e) => {
+    if (e.target === calendarModal) closeCalendarModal();
+  });
+
+  document.getElementById('prevMonthBtn').addEventListener('click', () => {
+    calViewDate.setMonth(calViewDate.getMonth() - 1);
+    renderMiniCalendar();
+  });
+  document.getElementById('nextMonthBtn').addEventListener('click', () => {
+    calViewDate.setMonth(calViewDate.getMonth() + 1);
+    renderMiniCalendar();
+  });
+
+  function renderMiniCalendar() {
+    const year = calViewDate.getFullYear();
+    const month = calViewDate.getMonth();
+    const monthNames = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+    document.getElementById('miniCalMonthLabel').textContent = `${monthNames[month]} ${year}`;
+
+    const weekdayRow = document.getElementById('miniCalWeekdays');
+    weekdayRow.innerHTML = ['Su','Mo','Tu','We','Th','Fr','Sa']
+      .map(d => `<div class="mini-cal-weekday">${d}</div>`).join('');
+
+    const daysGrid = document.getElementById('miniCalDays');
+    daysGrid.innerHTML = '';
+
+    const firstDay = new Date(year, month, 1).getDay();
+    const daysInMonth = new Date(year, month + 1, 0).getDate();
+    const daysInPrevMonth = new Date(year, month, 0).getDate();
+    const today = new Date();
+
+    for (let i = firstDay - 1; i >= 0; i--) {
+      const d = daysInPrevMonth - i;
+      daysGrid.innerHTML += `<div class="mini-cal-day other-month">${d}</div>`;
+    }
+    for (let d = 1; d <= daysInMonth; d++) {
+      const isToday = d === today.getDate() && month === today.getMonth() && year === today.getFullYear();
+      daysGrid.innerHTML += `<div class="mini-cal-day ${isToday ? 'today' : ''}">${d}</div>`;
+    }
+    const totalCells = firstDay + daysInMonth;
+    const trailing = (7 - (totalCells % 7)) % 7;
+    for (let d = 1; d <= trailing; d++) {
+      daysGrid.innerHTML += `<div class="mini-cal-day other-month">${d}</div>`;
+    }
+  }
+
+  // Parses times like "08:00 AM" into hours/minutes (24hr)
+  function parseTimeString(timeStr) {
+    const match = timeStr.trim().match(/^(\d{1,2}):(\d{2})\s*(AM|PM)$/i);
+    if (!match) return { hours: 9, minutes: 0 };
+    let hours = parseInt(match[1], 10);
+    const minutes = parseInt(match[2], 10);
+    const period = match[3].toUpperCase();
+    if (period === 'PM' && hours !== 12) hours += 12;
+    if (period === 'AM' && hours === 12) hours = 0;
+    return { hours, minutes };
+  }
+
+  function formatForGoogle(date) {
+    const pad = (n) => String(n).padStart(2, '0');
+    return `${date.getFullYear()}${pad(date.getMonth() + 1)}${pad(date.getDate())}T${pad(date.getHours())}${pad(date.getMinutes())}00`;
+  }
+
+  function buildGoogleCalendarUrl(title, startDate, endDate) {
+    const dates = `${formatForGoogle(startDate)}/${formatForGoogle(endDate)}`;
+    const params = new URLSearchParams({
+      action: 'TEMPLATE',
+      text: title,
+      dates,
+      details: 'Added from Daily Tracker',
+    });
+    return `https://calendar.google.com/calendar/render?${params.toString()}`;
+  }
+
+  function renderGcalTaskList() {
+    const list = document.getElementById('gcalTaskList');
+    list.innerHTML = '';
+    schedule.forEach((item) => {
+      const { hours, minutes } = parseTimeString(item.time);
+      const start = new Date();
+      start.setHours(hours, minutes, 0, 0);
+      const end = new Date(start.getTime() + 60 * 60 * 1000); // 1 hour duration
+      const url = buildGoogleCalendarUrl(item.text, start, end);
+
+      const row = document.createElement('div');
+      row.className = 'gcal-task-row';
+      row.innerHTML = `
+        <div class="row-icon ${item.cls}">${item.icon}</div>
+        <div style="flex:1">
+          <div class="gcal-task-name">${item.text}</div>
+          <div class="gcal-task-time">${item.time}</div>
+        </div>
+        <a class="gcal-add-link" href="${url}" target="_blank" rel="noopener" title="Add to Google Calendar">+</a>`;
+      list.appendChild(row);
+    });
+  }
+
+  document.getElementById('openFullCalendarBtn').addEventListener('click', () => {
+    window.open('https://calendar.google.com/calendar/u/0/r', '_blank', 'noopener');
+  });
+
+  // ---------- Save All to Google Calendar (bulk .ics export) ----------
+  // Google Calendar has no public "add many events at once" URL, so the
+  // reliable way to save everything in one action is to generate a
+  // standard .ics calendar file the person can import in one step via
+  // Google Calendar's Settings → Import & export screen.
+  function pad2(n) { return String(n).padStart(2, '0'); }
+
+  function toICSDate(date) {
+    return `${date.getFullYear()}${pad2(date.getMonth() + 1)}${pad2(date.getDate())}T${pad2(date.getHours())}${pad2(date.getMinutes())}00`;
+  }
+
+  function buildICSFile(items) {
+    const lines = [
+      'BEGIN:VCALENDAR',
+      'VERSION:2.0',
+      'PRODID:-//Daily Tracker//Schedule Export//EN',
+      'CALSCALE:GREGORIAN',
+    ];
+
+    items.forEach((item, idx) => {
+      const { hours, minutes } = parseTimeString(item.time);
+      const start = new Date();
+      start.setHours(hours, minutes, 0, 0);
+      const end = new Date(start.getTime() + 60 * 60 * 1000);
+      const uid = `daily-tracker-${Date.now()}-${idx}@local`;
+
+      lines.push(
+        'BEGIN:VEVENT',
+        `UID:${uid}`,
+        `DTSTAMP:${toICSDate(new Date())}`,
+        `DTSTART:${toICSDate(start)}`,
+        `DTEND:${toICSDate(end)}`,
+        `SUMMARY:${item.text}`,
+        `STATUS:${item.done ? 'CONFIRMED' : 'TENTATIVE'}`,
+        'DESCRIPTION:Added from Daily Tracker',
+        'END:VEVENT'
+      );
+    });
+
+    lines.push('END:VCALENDAR');
+    return lines.join('\r\n');
+  }
+
+  function saveAllToGoogleCalendar() {
+    if (!schedule.length) return;
+
+    const icsContent = buildICSFile(schedule);
+    const blob = new Blob([icsContent], { type: 'text/calendar;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'daily-schedule.ics';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+
+    // also persist current state, since "saving" should capture the latest progress
+    saveToStorage();
+
+    const statusEl = document.getElementById('autoSaveStatus');
+    const now = new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
+    statusEl.innerHTML = `✅ Saved ${schedule.length} task${schedule.length === 1 ? '' : 's'} — last synced at ${now}`;
+    statusEl.classList.add('success');
+
+    // open Google Calendar's import screen so the person can finish in one more click
+    window.open('https://calendar.google.com/calendar/u/0/r/settings/export', '_blank', 'noopener');
+  }
+
+  document.getElementById('autoSaveAllBtn').addEventListener('click', saveAllToGoogleCalendar);
+
+  document.getElementById('dateLine').textContent =
+    new Date().toLocaleDateString('en-US', { weekday: 'long', day: '2-digit', month: 'long', year: 'numeric' });
+
+  // ---------- screen navigation ----------
+  function switchScreen(name) {
+    document.querySelectorAll('.screen').forEach(el => {
+      el.classList.toggle('hidden', el.id !== `screen-${name}`);
+    });
+    document.querySelectorAll('.nav-item').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.screen === name);
+    });
+    // Scroll the newly shown screen back to the top
+    const active = document.getElementById(`screen-${name}`);
+    if (active) active.scrollTop = 0;
+  }
+
+  document.querySelectorAll('.nav-item').forEach(btn => {
+    btn.addEventListener('click', () => switchScreen(btn.dataset.screen));
+  });
+
+  // ---------- init ----------
+  loadFromStorage();
+  renderSchedule();
+  updateScheduleRing();
+  renderTargets();
+  updateTargetRing();
+  updateProgressPage();
+  switchScreen('schedule');
+</script>
+
+</body>
+</html>
